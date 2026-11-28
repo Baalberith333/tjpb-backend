@@ -4,6 +4,8 @@ const dotenv = require("dotenv");
 const { MongoClient, ObjectId } = require("mongodb");
 const ejs = require("ejs");
 const path = require("path");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 dotenv.config();
 
@@ -34,9 +36,42 @@ async function connectToMongoDB(){
     }
 }
 
+function tokenVerification(req,res,next) {
+
+    let token = req.headers.authorization ? req.params.authorization.split(" ")[1] : null;
+
+
+    if (!token && req.query.token) {
+
+        token = req.query.token;
+        
+    }
+
+    if (!token) {
+
+        return res.redirect("/login")
+        
+    }
+
+   
+
+    try {
+
+        const decoder = jwt.verify(token, process.env.JWT_SECRET);
+
+        req.user = decoder;
+
+        next();
+        
+    } catch (error) {
+        return res.redirect("/login");
+    }
+    
+}
+
 const db = client.db("tjpb_data");
 
-app.post("/api/cases", async (req,res) => {
+app.post("/api/cases", tokenVerification, async (req,res) => {
 
     try {
         
@@ -60,7 +95,109 @@ app.post("/api/cases", async (req,res) => {
 
 })
 
-app.put("/api/updateCase/:id", async (req, res) => {
+app.post("/api/register", async(req,res) => {
+
+    const {name,email,password,job_title, oab} = req.body;
+
+    if (!name || !email || !password || !job_title) {
+
+        console.log("Input Error: obligatory fields must be filled up!")
+       return res.status(400).json({message: "Campos obrigatórios não respondidos corretamente!"});
+        
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashPassword = await bcrypt.hash(password, salt);
+
+    const newUser = {
+        name,
+        email,
+        password : hashPassword,
+        job_title,
+        oab: oab? oab : ""
+    }
+
+    try {
+        
+        await db.collection("users").insertOne(newUser);
+     
+        res.status(201).json({
+         message: "User Created successfully!",
+         user: newUser
+        })
+
+    } catch (error) {
+
+        console.error("Error creating user: ", error);
+
+        res.status(500).json({message: "Server error: try later!"})
+        
+    }
+
+})
+
+app.post("/api/login", async (req, res) =>{
+
+    const {email,password} = req.body;
+
+    if (!email || !password) {
+
+        return res.status(400).json({message: "All fields must be filled up!"})
+        
+    }
+
+    try {
+        
+        
+        const user = await db.collection("users").findOne({email : email})
+        
+        if (!user) {
+            
+            console.log("User not found!")
+            return res.status(404).json({
+                message: "User not Found!",
+                success: "false"
+            })
+            
+        }
+        
+        const userPassword = await bcrypt.compare(password, user.password);
+        
+        
+        if (!userPassword) {
+            return res.status(401).json({ message: "Incorrect password!" });
+}
+    
+const token = jwt.sign(
+    {
+        userId : user._id,
+        job_title: user.job_title
+
+    },
+    
+    process.env.JWT_SECRET,
+    {expiresIn: "2h"}
+)
+
+res.status(200).json({
+    message: "User logged SuccessFully!",
+    token: token,
+    user: {
+        id: user._id,
+        name: user.name,
+        job_title: user.job_title
+    }
+})
+
+
+} catch (error) {
+    console.error("Error autenticating user!")
+    res.status(500).json({message : "Server Error: try later!"})
+}
+
+})
+
+app.put("/api/updateCase/:id", tokenVerification,async (req, res) => {
 
     try {
         
@@ -113,7 +250,7 @@ app.put("/api/updateCase/:id", async (req, res) => {
 
 })
 
-app.get("/", async (req,res) => {
+app.get("/", tokenVerification,async (req,res) => {
 
     try {
         
@@ -131,7 +268,12 @@ app.get("/", async (req,res) => {
 
 })
 
-app.get("/api/getCases", async (req,res) => {
+app.get("/login",(req,res) =>{
+
+    res.render("login");
+})
+
+app.get("/api/getCases", tokenVerification,async (req,res) => {
 
     try {
         
@@ -156,7 +298,7 @@ app.get("/api/getCases", async (req,res) => {
 
 })
 
-app.delete("/api/deleteCase/:id", async (req,res) => {
+app.delete("/api/deleteCase/:id", tokenVerification ,async (req,res) => {
 
     try {
         

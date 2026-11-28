@@ -1,0 +1,50 @@
+<%- include ("head") %>
+
+<body>
+
+<header class="login_header">
+    
+    <%- include ("login_header") %>
+</header>
+
+<main class="main_container">
+
+    
+    <section class="login_page_container">
+        
+        <div class="form_heading_container">
+            <h1>Faça Login <i class="bi bi-person-fill"></i></h1>
+            
+        </div>
+        
+        <div class="login_form_container">
+            <form action="#" class="login_form" id="loginForm">
+                <label for="loginEmail">Email:</label>
+                <input id="loginEmail" type="text" class="form_input login_email" name = "email" placeholder="email" required="true">
+                <label for="loginPassword">Password:</label>
+                <input id="loginPassword" type="text" class="form_input login_password" name = "password" placeholder="Senha" required="true">
+                <button class="btn form_btn " id="btnForm" type="submit">Entrar</button>
+            </form>
+        </div>
+        
+        <div class="login_register_container">
+            <span class="register_text">Ou</span>
+            <span class="register_login_link" role="link">Cadastre-se</span>
+        </div>
+    </section>
+
+    <section class="register_main_container">
+
+        <%- include("register_form") %>
+
+    </section>
+
+</main>
+
+    <footer class="login_footer">
+        <%- include("footer") %>
+    </footer>
+
+    <script src="/js/script.js"></script>
+    
+</body>
