@@ -19,23 +19,34 @@
         
         <div class="login_form_container">
             <form action="#" class="login_form" id="loginForm">
+
+        <div class="login_heading_container form_heading_container">
+            <h2 class="login_form_heading form_heading">
+                 <i class="bi bi-person-fill"></i>
+                 <span>entrar</span>
+            </h2>
+        </div>
                 <label for="loginEmail">Email:</label>
                 <input id="loginEmail" type="text" class="form_input login_email" name = "email" placeholder="email" required="true">
-                <label for="loginPassword">Password:</label>
+                <label for="loginPassword">Senha:</label>
                 <input id="loginPassword" type="text" class="form_input login_password" name = "password" placeholder="Senha" required="true">
                 <button class="btn form_btn " id="btnForm" type="submit">Entrar</button>
             </form>
         </div>
         
-        <div class="login_register_container">
-            <span class="register_text">Ou</span>
-            <span class="register_login_link" role="link">Cadastre-se</span>
+        <div class="register_user_container">
+            <span class="user_register_text">Ou</span>
+            <span id="loginLink" class="user_register_link" role="link">Cadastre-se</span>
         </div>
     </section>
 
-    <section class="register_main_container">
+    <section id="registerContainer" class="register_main_container hide">
 
-        <%- include("register_form") %>
+        <div class="btn_close_container">
+            <button id="closeBtn" class="close_btn" type="button">X</button>
+        </div>
+
+        <%- include("user_form") %>
 
     </section>
 
