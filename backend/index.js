@@ -6,6 +6,8 @@ const ejs = require("ejs");
 const path = require("path");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const cookieParser = require("cookie-parser");
+const strict = require("assert/strict");
 
 dotenv.config();
 
@@ -16,6 +18,7 @@ const client = new MongoClient(process.env.MONGODB_URI,{
 })
 
 app.use(cors());
+app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({extended : true}));
 app.use(express.static(path.join(__dirname,"..","frontend")));
@@ -38,8 +41,14 @@ async function connectToMongoDB(){
 
 function tokenVerification(req,res,next) {
 
-    let token = req.headers.authorization ? req.params.authorization.split(" ")[1] : null;
+    let token = req.cookies.token;
 
+
+    if (!token && req.headers.authorization) {
+
+        token = req.headers.authorization.split(" ")[1];
+        
+    }
 
     if (!token && req.query.token) {
 
@@ -179,6 +188,13 @@ const token = jwt.sign(
     {expiresIn: "2h"}
 )
 
+res.cookie("token",token,{
+    httpOnly:true,
+    secure:false,
+    sameSite: "lax",
+    maxAge: 1000 * 60 * 60 * 2
+})
+
 res.status(200).json({
     message: "User logged SuccessFully!",
     token: token,
@@ -200,7 +216,6 @@ res.status(200).json({
 app.put("/api/updateCase/:id", tokenVerification,async (req, res) => {
 
     try {
-        
         
         const id = req.params.id;
         const updateId = new ObjectId(id);
@@ -296,6 +311,44 @@ app.get("/api/getCases", tokenVerification,async (req,res) => {
     }
 
 
+})
+
+app.get("/api/userList", async(req,res) => {
+
+    try {
+
+      const users = await db.collection("users").find().toArray();
+
+      if (users.length === 0) {
+
+       return res.status(200).json({
+            message: "No users registered yet: Try later",
+            response: "[]"
+        })
+        
+      }
+
+      res.status(201).json({
+        messsage: "Users found sucessfully!",
+        response: users
+      })
+        
+    } catch (error) {
+        console.error("Server Error: try later!", error)
+        res.status(500).json({
+            message: "Server Error: try later",
+            details: error
+
+        })
+    }
+
+})
+
+app.get("/logout", (req,res) => {
+
+    res.clearCookie("token");
+
+    res.redirect = "/login"
 })
 
 app.delete("/api/deleteCase/:id", tokenVerification ,async (req,res) => {
